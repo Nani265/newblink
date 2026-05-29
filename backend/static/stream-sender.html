@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Sapience Live Camera</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: #fff; }
+    header { padding: 12px 16px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; }
+    main { padding: 16px; }
+    video { width: 100%; max-height: 50vh; background: #000; border-radius: 12px; }
+    .status { margin-top: 12px; padding: 10px; border-radius: 8px; background: #334155; font-size: 14px; }
+    .live { color: #4ade80; }
+    .err { color: #f87171; }
+    button { margin-top: 12px; width: 100%; padding: 14px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-size: 16px; font-weight: 600; }
+    button:disabled { opacity: 0.5; }
+    label { display: block; margin: 8px 0 4px; font-size: 13px; color: #94a3b8; }
+    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #1e293b; color: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Live Camera</strong>
+    <span id="badge">Offline</span>
+  </header>
+  <main>
+    <label>Vehicle ID</label>
+    <input id="vehicleId" placeholder="e.g. 123" />
+    <div style="margin-top:8px;font-size:13px;color:#cbd5e1">
+      Enter the vehicle ID to stream into that dashboard vehicle tile. This uses the room name <code>vehicle-&lt;id&gt;</code>.
+    </div>
+    <label>API base (auto-detected if empty)</label>
+    <input id="apiBase" placeholder="https://your-server.com" />
+    <video id="preview" autoplay playsinline muted></video>
+    <div class="status" id="status">Tap Start to broadcast</div>
+    <button id="startBtn">Start streaming</button>
+    <button id="stopBtn" style="display:none;background:#dc2626">Stop</button>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const vehicleInput = document.getElementById('vehicleId');
+    const apiInput = document.getElementById('apiBase');
+    vehicleInput.value = params.get('vehicle') || '';
+    apiInput.value = params.get('api') || (location.origin.includes('localhost') ? 'http://localhost:8081' : location.origin);
+
+    const statusEl = document.getElementById('status');
+    const badge = document.getElementById('badge');
+    const preview = document.getElementById('preview');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+
+    let pc, ws, localStream;
+
+    function apiUrl(path) {
+      const base = apiInput.value.replace(/\/$/, '');
+      return base + (path.startsWith('/api') ? path : '/api' + path);
+    }
+
+    function wsUrl(path) {
+      const base = apiInput.value.replace(/\/$/, '').replace(/^http/, 'ws');
+      return base + (path.startsWith('/api') ? path : '/api' + path);
+    }
+
+    function setStatus(msg, live) {
+      statusEl.textContent = msg;
+      statusEl.className = 'status' + (live ? ' live' : '');
+      badge.textContent = live ? 'Live' : 'Offline';
+      badge.style.color = live ? '#4ade80' : '#94a3b8';
+    }
+
+    async function loadIce() {
+      const res = await fetch(apiUrl('/webrtc/ice'));
+      const data = await res.json();
+      return data.iceServers || [{ urls: 'stun:stun.l.google.com:19302' }];
+    }
+
+    async function createAndSendOffer(room) {
+      if (!pc || !ws || ws.readyState !== WebSocket.OPEN) return;
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      ws.send(JSON.stringify({ type: 'offer', room, role: 'sender', sdp: offer }));
+    }
+
+    async function start() {
+      const vehicleId = vehicleInput.value.trim();
+      const room = vehicleId ? 'vehicle-' + vehicleId : (params.get('room') || 'default');
+      startBtn.disabled = true;
+      setStatus('Requesting camera…', false);
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true });
+        preview.srcObject = localStream;
+        const iceServers = await loadIce();
+        pc = new RTCPeerConnection({ iceServers });
+        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+        pc.onicecandidate = (e) => {
+          if (e.candidate && ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'ice-candidate', room, role: 'sender', candidate: e.candidate }));
+          }
+        };
+        ws = new WebSocket(wsUrl('/webrtc/signaling?room=' + encodeURIComponent(room) + '&role=sender'));
+        ws.onopen = async () => {
+          setStatus('Connecting…', false);
+          ws.send(JSON.stringify({ type: 'join', room, role: 'sender' }));
+        };
+        ws.onmessage = async (ev) => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'answer' && msg.sdp) {
+            const answer = typeof msg.sdp === 'string' ? { type: 'answer', sdp: msg.sdp } : msg.sdp;
+            await pc.setRemoteDescription(answer);
+            setStatus('Live — viewers can watch', true);
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'block';
+          } else if (msg.type === 'ice-candidate' && msg.candidate) {
+            try { await pc.addIceCandidate(msg.candidate); } catch (_) {}
+          } else if (msg.type === 'viewer-ready') {
+            await createAndSendOffer(room);
+          }
+        };
+        ws.onclose = () => setStatus('Disconnected', false);
+        ws.onerror = () => setStatus('Signaling error', false);
+      } catch (err) {
+        setStatus('Error: ' + err.message, false);
+        startBtn.disabled = false;
+      }
+    }
+
+    function stop() {
+      if (ws) { ws.close(); ws = null; }
+      if (pc) { pc.close(); pc = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      preview.srcObject = null;
+      setStatus('Stopped', false);
+      startBtn.style.display = 'block';
+      startBtn.disabled = false;
+      stopBtn.style.display = 'none';
+    }
+
+    startBtn.onclick = start;
+    stopBtn.onclick = stop;
+  </script>
+</body>
+</html>

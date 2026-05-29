@@ -1,0 +1,11 @@
+backend/.env
+backend/data/
+backend/gocache/
+backend/dashboard/
+backend/*.exe
+tools/cloudflared.exe
+*.log
+copilot_app_frontend/build/
+copilot_app_frontend/.dart_tool/
+copilot_app_frontend/.flutter-plugins
+copilot_app_frontend/.flutter-plugins-dependencies
