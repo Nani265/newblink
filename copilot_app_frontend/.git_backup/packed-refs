@@ -1,0 +1,7 @@
+# pack-refs with: peeled fully-peeled sorted 
+1b9223eebcf98e470f8f85bfd869189ced8270d4 refs/remotes/origin/develop
+e05d04c8678a85c345641a4f9b414aa4c8d2b025 refs/remotes/origin/feat/by-new-design
+5df1011d02039972441d5ea9614a20293f34dc73 refs/remotes/origin/feat/installation-installed-vehicles
+288608386ca5dedf384cdfa3eea57d22964da66e refs/remotes/origin/feat/risk-analysis-redesign
+adbe458cf878e0ecbf98801405d9ab09580d460c refs/remotes/origin/fix/alert-fleet-isolation
+6cb2398c2d05947e19e43dcf564bb190d5a41bd7 refs/remotes/origin/main
