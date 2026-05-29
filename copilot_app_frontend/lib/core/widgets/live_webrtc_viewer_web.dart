@@ -20,6 +20,7 @@ class LiveWebRtcViewer extends StatefulWidget {
 class _LiveWebRtcViewerState extends State<LiveWebRtcViewer> {
   static int _viewCounter = 0;
   late final String _viewType;
+  late final html.IFrameElement _iframe;
 
   @override
   void initState() {
@@ -39,13 +40,20 @@ class _LiveWebRtcViewerState extends State<LiveWebRtcViewer> {
   void _registerIframe() {
     final src =
         '$_apiOrigin/static/stream-viewer.html?room=${Uri.encodeComponent(widget.roomId)}&api=${Uri.encodeComponent(_apiOrigin)}';
-    final iframe = html.IFrameElement()
+    _iframe = html.IFrameElement()
       ..src = src
       ..style.border = 'none'
       ..style.width = '100%'
       ..style.height = '100%'
       ..allow = 'camera; microphone; autoplay; encrypted-media';
-    ui_web.platformViewRegistry.registerViewFactory(_viewType, (_) => iframe);
+    ui_web.platformViewRegistry.registerViewFactory(_viewType, (_) => _iframe);
+  }
+
+  @override
+  void dispose() {
+    _iframe.src = 'about:blank';
+    _iframe.remove();
+    super.dispose();
   }
 
   @override

@@ -285,3 +285,132 @@ func (h *VehicleHandler) AssignVehicleToFleetOwner(c *gin.Context) {
 func (h *VehicleHandler) GetRouteByDate(c *gin.Context) {
 	Success(c, []interface{}{})
 }
+
+// VehicleImages returns APS event images for one vehicle with date pagination.
+func (h *VehicleHandler) VehicleImages(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+	v, err := models.GetVehicleByID(h.DB, id)
+	if err != nil || !h.canAccessVehicle(c, v) {
+		Error(c, http.StatusNotFound, "Vehicle not found")
+		return
+	}
+
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "50"))
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if limit < 1 || limit > 200 {
+		limit = 50
+	}
+	if page < 1 {
+		page = 1
+	}
+	offset := (page - 1) * limit
+
+	where := "e.vehicle_id = ?"
+	args := []interface{}{id}
+	if start := c.Query("start_date"); start != "" {
+		where += " AND substr(e.created_at, 1, 10) >= ?"
+		args = append(args, start)
+	}
+	if end := c.Query("end_date"); end != "" {
+		where += " AND substr(e.created_at, 1, 10) <= ?"
+		args = append(args, end)
+	}
+
+	args = append(args, limit, offset)
+	rows, err := h.DB.Query(`
+		SELECT e.id, e.vehicle_id, e.driver_id, e.event_type, e.image_url, e.thumbnail_url,
+		       e.latitude, e.longitude, e.created_at, v.vehicle_name, v.plate_number
+		FROM aps_events e
+		LEFT JOIN vehicles v ON v.id = e.vehicle_id
+		WHERE `+where+`
+		ORDER BY e.id DESC
+		LIMIT ? OFFSET ?`, args...)
+	if err != nil {
+		Error(c, http.StatusInternalServerError, "Failed to load vehicle images")
+		return
+	}
+	defer rows.Close()
+
+	data := []map[string]interface{}{}
+	for rows.Next() {
+		var eventID int
+		var vehicleID, driverID sql.NullInt64
+		var eventType string
+		var imageURL, thumbnailURL, capturedAt, vehicleName, plateNumber sql.NullString
+		var lat, lng sql.NullFloat64
+		_ = rows.Scan(&eventID, &vehicleID, &driverID, &eventType, &imageURL, &thumbnailURL, &lat, &lng, &capturedAt, &vehicleName, &plateNumber)
+
+		item := map[string]interface{}{
+			"id":            eventID,
+			"event":         eventType,
+			"driver_status": eventType,
+			"image_url":     imageURL.String,
+			"thumbnail_url": thumbnailURL.String,
+			"created_at":    capturedAt.String,
+			"captured_at":   capturedAt.String,
+			"speed":         0,
+			"is_gif":        false,
+			"frame_count":   0,
+			"vehicle_name":  vehicleName.String,
+			"plate_number":  plateNumber.String,
+		}
+		if vehicleID.Valid {
+			item["vehicle_id"] = vehicleID.Int64
+		}
+		if driverID.Valid {
+			item["driver_id"] = driverID.Int64
+		}
+		if lat.Valid {
+			item["latitude"] = lat.Float64
+		}
+		if lng.Valid {
+			item["longitude"] = lng.Float64
+		}
+		data = append(data, item)
+	}
+
+	Success(c, data)
+}
+
+// VehicleImagesDateSummary returns APS image counts grouped by date for one vehicle.
+func (h *VehicleHandler) VehicleImagesDateSummary(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+	v, err := models.GetVehicleByID(h.DB, id)
+	if err != nil || !h.canAccessVehicle(c, v) {
+		Error(c, http.StatusNotFound, "Vehicle not found")
+		return
+	}
+
+	where := "vehicle_id = ?"
+	args := []interface{}{id}
+	if start := c.Query("start_date"); start != "" {
+		where += " AND substr(created_at, 1, 10) >= ?"
+		args = append(args, start)
+	}
+	if end := c.Query("end_date"); end != "" {
+		where += " AND substr(created_at, 1, 10) <= ?"
+		args = append(args, end)
+	}
+
+	rows, err := h.DB.Query(`
+		SELECT substr(created_at, 1, 10) AS day, COUNT(*)
+		FROM aps_events
+		WHERE `+where+`
+		GROUP BY day
+		ORDER BY day DESC`, args...)
+	if err != nil {
+		Error(c, http.StatusInternalServerError, "Failed to load vehicle image dates")
+		return
+	}
+	defer rows.Close()
+
+	data := []map[string]interface{}{}
+	for rows.Next() {
+		var date string
+		var count int
+		_ = rows.Scan(&date, &count)
+		data = append(data, map[string]interface{}{"date": date, "count": count})
+	}
+
+	Success(c, data)
+}

@@ -84,6 +84,8 @@ func Setup(r *gin.Engine, cfg *config.Config, db *database.DB, wsHub *ws.Hub, rt
 			protected.POST("/get-route-by-date", vehicleH.GetRouteByDate)
 			protected.POST("/assign-vehicle/:id", vehicleH.AssignVehicleToFleetOwner)
 			protected.GET("/vehicles/:vehicleId/current-driver", vehicleH.CurrentDriver)
+			protected.GET("/vehicle-images/:id", vehicleH.VehicleImages)
+			protected.GET("/vehicle-images/:id/date-summary", vehicleH.VehicleImagesDateSummary)
 
 			// Drivers
 			protected.GET("/get-drivers", driverH.GetDrivers)

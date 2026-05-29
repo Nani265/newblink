@@ -103,12 +103,12 @@ func (h *DashboardHandler) buildDashboard(c *gin.Context, ownerID *int) {
 			"average_speed":    int(avgSpeed),
 		},
 		"aps_alerts": gin.H{
-			"total_events":        fatigue,
-			"fatigue_events":      fatigue,
-			"sleep_events":        sleep,
-			"overspeed_events":    overspeed,
-			"distraction_events":  distraction,
-			"no_face_events":      noFace,
+			"total_events":       fatigue,
+			"fatigue_events":     fatigue,
+			"sleep_events":       sleep,
+			"overspeed_events":   overspeed,
+			"distraction_events": distraction,
+			"no_face_events":     noFace,
 		},
 		"top_vehicle": gin.H{
 			"id": topVID, "vehicle_name": topVName, "plate_number": topVPlate, "aps_score": topVScore,
@@ -141,17 +141,39 @@ func (h *DashboardHandler) FleetDashboard(c *gin.Context) {
 // ApsFeed returns recent APS events.
 func (h *DashboardHandler) ApsFeed(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "50"))
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if limit < 1 || limit > 200 {
+		limit = 50
+	}
+	if page < 1 {
+		page = 1
+	}
+	offset := (page - 1) * limit
+
 	ownerID := h.ownerFromQueryOrUser(c)
 	where := "1=1"
 	args := []interface{}{}
 	if ownerID != nil {
-		where = "owner_id = ?"
+		where += " AND e.owner_id = ?"
 		args = append(args, *ownerID)
 	}
-	args = append(args, limit)
+
+	if start := c.Query("start_date"); start != "" {
+		where += " AND substr(e.created_at, 1, 10) >= ?"
+		args = append(args, start)
+	}
+	if end := c.Query("end_date"); end != "" {
+		where += " AND substr(e.created_at, 1, 10) <= ?"
+		args = append(args, end)
+	}
+
+	args = append(args, limit, offset)
 	rows, err := h.DB.Query(`
-		SELECT id, vehicle_id, event_type, image_url, thumbnail_url, created_at
-		FROM aps_events WHERE `+where+` ORDER BY id DESC LIMIT ?`, args...)
+		SELECT e.id, e.vehicle_id, e.driver_id, e.event_type, e.image_url, e.thumbnail_url,
+		       e.latitude, e.longitude, e.created_at, v.vehicle_name, v.plate_number
+		FROM aps_events e
+		LEFT JOIN vehicles v ON v.id = e.vehicle_id
+		WHERE `+where+` ORDER BY e.id DESC LIMIT ? OFFSET ?`, args...)
 	if err != nil {
 		Error(c, http.StatusInternalServerError, "Failed")
 		return
@@ -159,12 +181,56 @@ func (h *DashboardHandler) ApsFeed(c *gin.Context) {
 	defer rows.Close()
 	var data []map[string]interface{}
 	for rows.Next() {
-		var id, vid int
-		var ev, img, thumb, created string
-		_ = rows.Scan(&id, &vid, &ev, &img, &thumb, &created)
+		var id int
+		var vehicleID, driverID sql.NullInt64
+		var ev string
+		var img, thumb, created, vehicleName, plateNumber sql.NullString
+		var lat, lng sql.NullFloat64
+		_ = rows.Scan(&id, &vehicleID, &driverID, &ev, &img, &thumb, &lat, &lng, &created, &vehicleName, &plateNumber)
+
+		item := map[string]interface{}{
+			"id":            id,
+			"event":         ev,
+			"driver_status": ev,
+			"image_url":     img.String,
+			"thumbnail_url": thumb.String,
+			"created_at":    created.String,
+			"captured_at":   created.String,
+			"speed":         0,
+			"is_gif":        false,
+			"frame_count":   0,
+			"vehicle_name":  vehicleName.String,
+			"plate_number":  plateNumber.String,
+		}
+		if vehicleID.Valid {
+			item["vehicle_id"] = vehicleID.Int64
+		}
+		if driverID.Valid {
+			item["driver_id"] = driverID.Int64
+		}
+		if lat.Valid {
+			item["latitude"] = lat.Float64
+		}
+		if lng.Valid {
+			item["longitude"] = lng.Float64
+		}
 		data = append(data, map[string]interface{}{
-			"id": id, "vehicle_id": vid, "event": ev,
-			"image_url": img, "thumbnail_url": thumb, "created_at": created,
+			"id":            item["id"],
+			"vehicle_id":    item["vehicle_id"],
+			"driver_id":     item["driver_id"],
+			"event":         item["event"],
+			"driver_status": item["driver_status"],
+			"image_url":     item["image_url"],
+			"thumbnail_url": item["thumbnail_url"],
+			"created_at":    item["created_at"],
+			"captured_at":   item["captured_at"],
+			"speed":         item["speed"],
+			"is_gif":        item["is_gif"],
+			"frame_count":   item["frame_count"],
+			"vehicle_name":  item["vehicle_name"],
+			"plate_number":  item["plate_number"],
+			"latitude":      item["latitude"],
+			"longitude":     item["longitude"],
 		})
 	}
 	if data == nil {
@@ -175,7 +241,42 @@ func (h *DashboardHandler) ApsFeed(c *gin.Context) {
 
 // ApsFeedDateSummary returns counts per date.
 func (h *DashboardHandler) ApsFeedDateSummary(c *gin.Context) {
-	Success(c, []interface{}{})
+	ownerID := h.ownerFromQueryOrUser(c)
+	where := "1=1"
+	args := []interface{}{}
+	if ownerID != nil {
+		where += " AND owner_id = ?"
+		args = append(args, *ownerID)
+	}
+	if start := c.Query("start_date"); start != "" {
+		where += " AND substr(created_at, 1, 10) >= ?"
+		args = append(args, start)
+	}
+	if end := c.Query("end_date"); end != "" {
+		where += " AND substr(created_at, 1, 10) <= ?"
+		args = append(args, end)
+	}
+
+	rows, err := h.DB.Query(`
+		SELECT substr(created_at, 1, 10) AS day, COUNT(*)
+		FROM aps_events
+		WHERE `+where+`
+		GROUP BY day
+		ORDER BY day DESC`, args...)
+	if err != nil {
+		Error(c, http.StatusInternalServerError, "Failed")
+		return
+	}
+	defer rows.Close()
+
+	data := []map[string]interface{}{}
+	for rows.Next() {
+		var date string
+		var count int
+		_ = rows.Scan(&date, &count)
+		data = append(data, map[string]interface{}{"date": date, "count": count})
+	}
+	Success(c, data)
 }
 
 // ApsAlerts vehicle or global alerts.

@@ -45,6 +45,7 @@ class _ApsFeedCardState extends State<ApsFeedCard> with SingleTickerProviderStat
   final ScrollController _dateSelectorScrollController = ScrollController();
   bool _dateCanScrollLeft = false;
   bool _dateCanScrollRight = false;
+  bool _isModeMenuOpen = false;
   String? _selectedDate; // For week view date selection
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
@@ -123,6 +124,20 @@ class _ApsFeedCardState extends State<ApsFeedCard> with SingleTickerProviderStat
     } else if (mode == ApsFeedMode.week || mode == ApsFeedMode.month) {
       _loadDateSummary();
     }
+  }
+
+  void _openModeMenu() {
+    if (_currentMode != ApsFeedMode.live || _isModeMenuOpen) return;
+    setState(() {
+      _isModeMenuOpen = true;
+    });
+  }
+
+  void _closeModeMenu() {
+    if (!_isModeMenuOpen) return;
+    setState(() {
+      _isModeMenuOpen = false;
+    });
   }
 
   /// Load date summary for week/month view - calls /aps-feed/date-summary API
@@ -476,16 +491,21 @@ class _ApsFeedCardState extends State<ApsFeedCard> with SingleTickerProviderStat
           ],
           const SizedBox(height: 12),
           Expanded(
-            child: _currentMode == ApsFeedMode.live
-                ? const LiveWebRtcViewer(roomId: 'default')
-                : _isLoadingHistorical
-                    ? _buildLoadingState()
-                    : _displayItems.isEmpty
-                        ? _buildEmptyState()
-                        : FadeTransition(
-                            opacity: _fadeAnimation,
-                            child: _buildFeedContent(),
-                          ),
+            child: KeyedSubtree(
+              key: ValueKey('dashboard-${_currentMode.name}'),
+              child: _currentMode == ApsFeedMode.live
+                  ? _isModeMenuOpen
+                      ? _buildLiveMenuShield()
+                      : const LiveWebRtcViewer(roomId: 'default')
+                  : _isLoadingHistorical
+                      ? _buildLoadingState()
+                      : _displayItems.isEmpty
+                          ? _buildEmptyState()
+                          : FadeTransition(
+                              opacity: _fadeAnimation,
+                              child: _buildFeedContent(),
+                            ),
+            ),
           ),
           if (_displayItems.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -819,6 +839,25 @@ class _ApsFeedCardState extends State<ApsFeedCard> with SingleTickerProviderStat
     );
   }
 
+  Widget _buildLiveMenuShield() {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: Colors.black,
+      ),
+      child: Center(
+        child: Text(
+          'Select filter',
+          style: GoogleFonts.inter(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: Colors.white70,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildModeSelector() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -826,21 +865,17 @@ class _ApsFeedCardState extends State<ApsFeedCard> with SingleTickerProviderStat
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<ApsFeedMode>(
-          value: _currentMode,
-          isDense: true,
-          icon: const Icon(
-            Icons.keyboard_arrow_down,
-            size: 18,
-            color: AppColors.textSecondary,
-          ),
-          style: GoogleFonts.inter(
-            fontSize: 12,
-            color: AppColors.textSecondary,
-          ),
-          items: ApsFeedMode.values.map((mode) {
-            return DropdownMenuItem<ApsFeedMode>(
+      child: PopupMenuButton<ApsFeedMode>(
+        initialValue: _currentMode,
+        onOpened: _openModeMenu,
+        onCanceled: _closeModeMenu,
+        onSelected: (mode) {
+          _closeModeMenu();
+          _onModeChanged(mode);
+        },
+        itemBuilder: (context) {
+          return ApsFeedMode.values.map((mode) {
+            return PopupMenuItem<ApsFeedMode>(
               value: mode,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -860,12 +895,36 @@ class _ApsFeedCardState extends State<ApsFeedCard> with SingleTickerProviderStat
                 ],
               ),
             );
-          }).toList(),
-          onChanged: (value) {
-            if (value != null) {
-              _onModeChanged(value);
-            }
-          },
+          }).toList();
+        },
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_currentMode == ApsFeedMode.live) ...[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: AppColors.error,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              _getModeLabel(_currentMode),
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.keyboard_arrow_down,
+              size: 18,
+              color: AppColors.textSecondary,
+            ),
+          ],
         ),
       ),
     );

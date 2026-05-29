@@ -9,9 +9,9 @@ import (
 // StubHandler returns empty success payloads for extended dashboard features.
 type StubHandler struct{}
 
-func emptyList(c *gin.Context) { Success(c, []interface{}{}) }
+func emptyList(c *gin.Context)   { Success(c, []interface{}{}) }
 func emptyObject(c *gin.Context) { Success(c, gin.H{}) }
-func okMessage(c *gin.Context) { SuccessMessage(c, "OK") }
+func okMessage(c *gin.Context)   { SuccessMessage(c, "OK") }
 
 // RegisterStubs mounts placeholder routes so optional UI modules do not error.
 func RegisterStubs(r *gin.RouterGroup) {
@@ -72,10 +72,6 @@ func RegisterStubs(r *gin.RouterGroup) {
 	r.GET("/face-recognition/alerts/unread-count", func(c *gin.Context) { Success(c, gin.H{"count": 0}) })
 	r.PUT("/face-recognition/alerts/:id/read", okMessage)
 	r.PUT("/face-recognition/alerts/:id/resolve", okMessage)
-
-	// Vehicle images
-	r.GET("/vehicle-images/:id", func(c *gin.Context) { Success(c, []interface{}{}) })
-	r.GET("/vehicle-images/:id/date-summary", func(c *gin.Context) { Success(c, []interface{}{}) })
 
 	// Pi control & OTA stubs
 	pi := r.Group("/pi-control")
