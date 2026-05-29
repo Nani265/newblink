@@ -526,6 +526,7 @@ class _VehicleDetailViewState extends State<VehicleDetailView> {
     final lat = liveLocation?.latitude ?? 13.0827;
     final lng = liveLocation?.longitude ?? 80.2707;
     final center = LatLng(lat, lng);
+    final isLocationOnline = liveLocation?.isRunning ?? false;
 
     return Container(
       height: 400,
@@ -560,7 +561,11 @@ class _VehicleDetailViewState extends State<VehicleDetailView> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.success.withValues(alpha: 0.15),
+                        color:
+                            (isLocationOnline
+                                    ? AppColors.success
+                                    : AppColors.textSecondary)
+                                .withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Row(
@@ -569,18 +574,22 @@ class _VehicleDetailViewState extends State<VehicleDetailView> {
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: const BoxDecoration(
-                              color: AppColors.success,
+                            decoration: BoxDecoration(
+                              color: isLocationOnline
+                                  ? AppColors.success
+                                  : AppColors.textSecondary,
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'LIVE',
+                            isLocationOnline ? 'LIVE' : 'OFFLINE',
                             style: GoogleFonts.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.success,
+                              color: isLocationOnline
+                                  ? AppColors.success
+                                  : AppColors.textSecondary,
                             ),
                           ),
                         ],
@@ -680,7 +689,7 @@ class _VehicleDetailViewState extends State<VehicleDetailView> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'No location data available',
+                              'No live location available for this vehicle.',
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 color: AppColors.textSecondary,

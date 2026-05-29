@@ -2,7 +2,8 @@
 
 import 'dart:async';
 import 'dart:html' as html;
-import 'dart:js_util' as js_util;
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 import 'package:flutter/material.dart';
 
@@ -25,27 +26,24 @@ Future<void> startScanner(
     return;
   }
   _isStarting = true;
-  
+
   try {
     // Register view factory only once per elementId
     if (!_registeredViews.contains(elementId)) {
-      ui_web.platformViewRegistry.registerViewFactory(
-        elementId,
-        (int viewId) {
-          final container = html.DivElement()
-            ..id = elementId
-            ..style.width = '100%'
-            ..style.height = '100%'
-            ..style.backgroundColor = '#000';
-          return container;
-        },
-      );
+      ui_web.platformViewRegistry.registerViewFactory(elementId, (int viewId) {
+        final container = html.DivElement()
+          ..id = elementId
+          ..style.width = '100%'
+          ..style.height = '100%'
+          ..style.backgroundColor = '#000';
+        return container;
+      });
       _registeredViews.add(elementId);
     }
 
     // Wait for DOM to be ready - longer initial delay for first load
     await Future.delayed(const Duration(milliseconds: 800));
-    
+
     // Verify element exists in DOM with retries
     var element = html.document.getElementById(elementId);
     int retries = 0;
@@ -54,15 +52,19 @@ Future<void> startScanner(
       element = html.document.getElementById(elementId);
       retries++;
     }
-    
+
     if (element == null) {
       _isStarting = false;
-      onError('Camera initialization failed. Please click "Try Again" to allow camera access.');
+      onError(
+        'Camera initialization failed. Please click "Try Again" to allow camera access.',
+      );
       return;
     }
 
     // Check if library is loaded
-    final html5QrcodeClass = js_util.getProperty(html.window, 'Html5Qrcode');
+    final html5QrcodeClass = globalContext.getProperty<JSFunction?>(
+      'Html5Qrcode'.toJS,
+    );
     if (html5QrcodeClass == null) {
       _isStarting = false;
       onError('Scanner library not loaded. Please refresh the page.');
@@ -70,56 +72,56 @@ Future<void> startScanner(
     }
 
     // Create scanner instance
-    final scanner = js_util.callConstructor(html5QrcodeClass, [elementId]);
+    final scanner = html5QrcodeClass.callAsConstructor<JSObject>(
+      elementId.toJS,
+    );
     _scanners[elementId] = scanner;
 
     // Config object - disable qrbox border since we have custom overlay
-    final config = js_util.jsify({
-      'fps': 10,
-      'qrbox': {'width': 280, 'height': 280},
-      'aspectRatio': 1.0,
-      'disableFlip': false,
-      'experimentalFeatures': {
-        'useBarCodeDetectorIfSupported': true,
-      },
-    });
-    
+    final config =
+        {
+              'fps': 10,
+              'qrbox': {'width': 280, 'height': 280},
+              'aspectRatio': 1.0,
+              'disableFlip': false,
+              'experimentalFeatures': {'useBarCodeDetectorIfSupported': true},
+            }.jsify()
+            as JSObject;
+
     // Hide the default qrbox border via CSS
     _injectScannerStyles(elementId);
 
     // Success callback
-    successCallback(String decodedText, dynamic decodedResult) {
-      onSuccess(decodedText);
+    void successCallback(JSString decodedText, JSAny? decodedResult) {
+      onSuccess(decodedText.toDart);
     }
 
     // Error callback (called for each frame without QR - ignore most)
-    errorCallback(String errorMessage, dynamic error) {
+    void errorCallback(JSString errorMessage, JSAny? error) {
+      final message = errorMessage.toDart;
       // Only report critical permission errors
-      if (errorMessage.contains('NotAllowedError') || 
-          errorMessage.contains('NotFoundError') ||
-          errorMessage.contains('NotReadableError')) {
-        onError(_parseError(errorMessage));
+      if (message.contains('NotAllowedError') ||
+          message.contains('NotFoundError') ||
+          message.contains('NotReadableError')) {
+        onError(_parseError(message));
       }
     }
 
     // Camera config - prefer back camera
-    final cameraConfig = js_util.jsify({'facingMode': 'environment'});
+    final cameraConfig = {'facingMode': 'environment'}.jsify() as JSObject;
 
     // Start scanning
-    final startPromise = js_util.callMethod(
-      scanner, 
-      'start', 
-      [
-        cameraConfig,
-        config,
-        js_util.allowInterop(successCallback),
-        js_util.allowInterop(errorCallback),
-      ],
+    final startPromise = scanner.callMethod<JSPromise<JSAny?>>(
+      'start'.toJS,
+      cameraConfig,
+      config,
+      successCallback.toJS,
+      errorCallback.toJS,
     );
 
     // Wait for start to complete
     try {
-      await js_util.promiseToFuture(startPromise);
+      await startPromise.toDart;
       _isStarting = false;
     } catch (e) {
       _isStarting = false;
@@ -148,13 +150,14 @@ String _parseError(String error) {
 /// Inject CSS to hide the default Html5Qrcode qrbox border
 void _injectScannerStyles(String elementId) {
   final styleId = 'scanner-styles-$elementId';
-  
+
   // Check if styles already injected
   if (html.document.getElementById(styleId) != null) return;
-  
+
   final style = html.StyleElement()
     ..id = styleId
-    ..text = '''
+    ..text =
+        '''
       #$elementId video {
         object-fit: cover !important;
       }
@@ -170,7 +173,7 @@ void _injectScannerStyles(String elementId) {
         display: none !important;
       }
     ''';
-  
+
   html.document.head?.append(style);
 }
 
@@ -180,11 +183,13 @@ Future<void> stopScanner(String elementId) async {
     final scanner = _scanners[elementId];
     if (scanner != null) {
       try {
-        final state = js_util.callMethod(scanner, 'getState', []);
+        final state = scanner.callMethod<JSNumber>('getState'.toJS).toDartInt;
         // State 2 = scanning
         if (state == 2) {
-          final stopPromise = js_util.callMethod(scanner, 'stop', []);
-          await js_util.promiseToFuture(stopPromise);
+          final stopPromise = scanner.callMethod<JSPromise<JSAny?>>(
+            'stop'.toJS,
+          );
+          await stopPromise.toDart;
         }
       } catch (e) {
         // Ignore stop errors

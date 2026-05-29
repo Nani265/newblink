@@ -50,7 +50,9 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
         } else if (state is OTADeploySuccess) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Deployed to ${state.deployments.length} device(s)'),
+              content: Text(
+                'Deployed to ${state.deployments.length} device(s)',
+              ),
               backgroundColor: AppColors.success,
             ),
           );
@@ -105,7 +107,11 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
                 color: AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(LucideIcons.upload, color: AppColors.primary, size: 24),
+              child: Icon(
+                LucideIcons.upload,
+                color: AppColors.primary,
+                size: 24,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -131,11 +137,14 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
               ),
             ),
             IconButton(
-              onPressed: () => context.read<OTABloc>().add(const LoadOTAFiles()),
+              onPressed: () =>
+                  context.read<OTABloc>().add(const LoadOTAFiles()),
               icon: Icon(
                 LucideIcons.refreshCw,
                 size: 18,
-                color: state is OTALoading ? AppColors.textSecondary : AppColors.textPrimary,
+                color: state is OTALoading
+                    ? AppColors.textSecondary
+                    : AppColors.textPrimary,
               ),
               tooltip: 'Refresh list',
             ),
@@ -152,7 +161,9 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
                 subtitle: 'Add a new update file',
                 color: AppColors.primary,
                 isLoading: state is OTAUploading,
-                onTap: state is OTAUploading ? null : () => _showUploadDialog(context),
+                onTap: state is OTAUploading
+                    ? null
+                    : () => _showUploadDialog(context),
               ),
             ),
             const SizedBox(width: 12),
@@ -190,10 +201,14 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
           children: [
             Icon(LucideIcons.alertCircle, size: 48, color: AppColors.error),
             const SizedBox(height: 16),
-            Text(state.message, style: GoogleFonts.inter(color: AppColors.textSecondary)),
+            Text(
+              state.message,
+              style: GoogleFonts.inter(color: AppColors.textSecondary),
+            ),
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: () => context.read<OTABloc>().add(const LoadOTAFiles()),
+              onPressed: () =>
+                  context.read<OTABloc>().add(const LoadOTAFiles()),
               child: const Text('Retry'),
             ),
           ],
@@ -215,7 +230,11 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
               color: Colors.grey.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(LucideIcons.package, size: 48, color: AppColors.textSecondary),
+            child: Icon(
+              LucideIcons.package,
+              size: 48,
+              color: AppColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 24),
           Text(
@@ -241,7 +260,9 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.2),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -288,7 +309,8 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
           child: ListView.separated(
             itemCount: files.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => _buildFileCard(context, files[index]),
+            itemBuilder: (context, index) =>
+                _buildFileCard(context, files[index]),
           ),
         ),
       ],
@@ -330,7 +352,10 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
                         if (file.version != null) ...[
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.primary.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(6),
@@ -377,7 +402,11 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
               ),
               child: Row(
                 children: [
-                  Icon(LucideIcons.folderOpen, size: 14, color: AppColors.textSecondary),
+                  Icon(
+                    LucideIcons.folderOpen,
+                    size: 14,
+                    color: AppColors.textSecondary,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -412,7 +441,11 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
               const SizedBox(width: 8),
               IconButton(
                 onPressed: () => _confirmDelete(context, file),
-                icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.error),
+                icon: Icon(
+                  LucideIcons.trash2,
+                  size: 18,
+                  color: AppColors.error,
+                ),
                 tooltip: 'Delete this file',
                 style: IconButton.styleFrom(
                   backgroundColor: AppColors.error.withValues(alpha: 0.1),
@@ -431,6 +464,11 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
     String label;
 
     switch (type) {
+      case OTAFileType.bundle:
+        icon = LucideIcons.archive;
+        color = AppColors.success;
+        label = 'BDL';
+        break;
       case OTAFileType.package:
         icon = LucideIcons.package;
         color = AppColors.primary;
@@ -480,18 +518,29 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
     showDialog(
       context: context,
       builder: (dialogContext) => _UploadOTADialog(
-        onUpload: (filePath, fileBytes, filename, version, type, targetPath, description) {
-          context.read<OTABloc>().add(UploadOTAFile(
-            filePath: filePath,
-            fileBytes: fileBytes,
-            filename: filename,
-            version: version,
-            type: type,
-            targetPath: targetPath,
-            description: description,
-          ));
-          Navigator.pop(dialogContext);
-        },
+        onUpload:
+            (
+              filePath,
+              fileBytes,
+              filename,
+              version,
+              type,
+              targetPath,
+              description,
+            ) {
+              context.read<OTABloc>().add(
+                UploadOTAFile(
+                  filePath: filePath,
+                  fileBytes: fileBytes,
+                  filename: filename,
+                  version: version,
+                  type: type,
+                  targetPath: targetPath,
+                  description: description,
+                ),
+              );
+              Navigator.pop(dialogContext);
+            },
       ),
     );
   }
@@ -503,10 +552,9 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
         file: file,
         devices: widget.devices,
         onDeploy: (deviceIds) {
-          context.read<OTABloc>().add(DeployOTAFile(
-            otaFileId: file.id,
-            deviceIds: deviceIds,
-          ));
+          context.read<OTABloc>().add(
+            DeployOTAFile(otaFileId: file.id, deviceIds: deviceIds),
+          );
           Navigator.pop(dialogContext);
         },
       ),
@@ -522,11 +570,13 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
         child: _RollbackDialog(
           devices: widget.devices,
           onRollback: (deviceId, backupName, targetDir) {
-            bloc.add(RollbackOTA(
-              deviceId: deviceId,
-              backupName: backupName,
-              targetDir: targetDir,
-            ));
+            bloc.add(
+              RollbackOTA(
+                deviceId: deviceId,
+                backupName: backupName,
+                targetDir: targetDir,
+              ),
+            );
             Navigator.pop(dialogContext);
           },
         ),
@@ -546,10 +596,7 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
             bloc.add(CheckForUpdates(deviceId: deviceId));
           },
           onTriggerUpdate: (deviceDbId, update) {
-            bloc.add(TriggerUpdate(
-              deviceDbId: deviceDbId,
-              update: update,
-            ));
+            bloc.add(TriggerUpdate(deviceDbId: deviceDbId, update: update));
             Navigator.pop(dialogContext);
           },
         ),
@@ -573,7 +620,10 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text('Cancel', style: GoogleFonts.inter(color: AppColors.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: GoogleFonts.inter(color: AppColors.textSecondary),
+            ),
           ),
           ElevatedButton(
             onPressed: () {
@@ -593,7 +643,16 @@ class _OTAManagementWidgetState extends State<OTAManagementWidget> {
 }
 
 class _UploadOTADialog extends StatefulWidget {
-  final Function(String? filePath, Uint8List? fileBytes, String filename, String? version, String type, String? targetPath, String? description) onUpload;
+  final Function(
+    String? filePath,
+    Uint8List? fileBytes,
+    String filename,
+    String? version,
+    String type,
+    String? targetPath,
+    String? description,
+  )
+  onUpload;
 
   const _UploadOTADialog({required this.onUpload});
 
@@ -605,7 +664,7 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
   final _versionController = TextEditingController();
   final _targetPathController = TextEditingController();
   final _descriptionController = TextEditingController();
-  
+
   String? _selectedFilePath;
   Uint8List? _selectedFileBytes;
   String? _selectedFileName;
@@ -633,17 +692,19 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
           _selectedFileBytes = file.bytes;
           _selectedFileName = file.name;
           _selectedFileSize = file.size;
-          
+
           // Only access path on non-web platforms
           if (!kIsWeb) {
             _selectedFilePath = file.path;
           } else {
             _selectedFilePath = null;
           }
-          
+
           if (file.name.endsWith('.tar.gz') || file.name.endsWith('.zip')) {
             _selectedType = 'package';
-          } else if (file.name.endsWith('.json') || file.name.endsWith('.yaml') || file.name.endsWith('.yml')) {
+          } else if (file.name.endsWith('.json') ||
+              file.name.endsWith('.yaml') ||
+              file.name.endsWith('.yml')) {
             _selectedType = 'config';
           } else {
             _selectedType = 'single_file';
@@ -652,9 +713,9 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error picking file: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error picking file: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -682,7 +743,11 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
                   color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(LucideIcons.upload, color: AppColors.primary, size: 20),
+                child: Icon(
+                  LucideIcons.upload,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -719,7 +784,11 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Step 1: Select file
-              _buildStepHeader(1, 'Select File', 'Choose the update file from your computer'),
+              _buildStepHeader(
+                1,
+                'Select File',
+                'Choose the update file from your computer',
+              ),
               const SizedBox(height: 12),
               InkWell(
                 onTap: _isLoading ? null : _pickFile,
@@ -728,12 +797,14 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: _selectedFileName != null 
+                    color: _selectedFileName != null
                         ? AppColors.success.withValues(alpha: 0.08)
                         : AppColors.surface,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: _selectedFileName != null ? AppColors.success : AppColors.border,
+                      color: _selectedFileName != null
+                          ? AppColors.success
+                          : AppColors.border,
                       width: _selectedFileName != null ? 2 : 1,
                     ),
                   ),
@@ -748,7 +819,11 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
                             color: AppColors.success.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(LucideIcons.checkCircle, size: 32, color: AppColors.success),
+                          child: Icon(
+                            LucideIcons.checkCircle,
+                            size: 32,
+                            color: AppColors.success,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -793,7 +868,11 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
                             color: Colors.grey.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(LucideIcons.uploadCloud, size: 36, color: AppColors.textSecondary),
+                          child: Icon(
+                            LucideIcons.uploadCloud,
+                            size: 36,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -819,14 +898,24 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
               ),
               const SizedBox(height: 20),
               // Step 2: Configure
-              _buildStepHeader(2, 'Configure Update', 'Set version and install location'),
+              _buildStepHeader(
+                2,
+                'Configure Update',
+                'Set version and install location',
+              ),
               const SizedBox(height: 12),
               // Version field
-              _buildFieldLabel('Version Number', 'Optional - helps track updates'),
+              _buildFieldLabel(
+                'Version Number',
+                'Optional - helps track updates',
+              ),
               const SizedBox(height: 8),
               TextField(
                 controller: _versionController,
-                style: GoogleFonts.inter(fontSize: 13, color: AppColors.textPrimary),
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: AppColors.textPrimary,
+                ),
                 decoration: InputDecoration(
                   hintText: 'e.g., 1.0.1',
                   hintStyle: GoogleFonts.inter(color: AppColors.textSecondary),
@@ -840,19 +929,32 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: AppColors.border),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              _buildFieldLabel('Install Location', 'Where the file will be saved on device'),
+              _buildFieldLabel(
+                'Install Location',
+                'Where the file will be saved on device',
+              ),
               const SizedBox(height: 8),
               TextField(
                 controller: _targetPathController,
-                style: GoogleFonts.inter(fontSize: 13, color: AppColors.textPrimary),
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: AppColors.textPrimary,
+                ),
                 decoration: InputDecoration(
                   hintText: '/home/satya/Desktop/Updated_codes/',
                   hintStyle: GoogleFonts.inter(color: AppColors.textSecondary),
-                  prefixIcon: Icon(LucideIcons.folderOpen, size: 18, color: AppColors.textSecondary),
+                  prefixIcon: Icon(
+                    LucideIcons.folderOpen,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
                   filled: true,
                   fillColor: AppColors.surface,
                   border: OutlineInputBorder(
@@ -863,15 +965,24 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: AppColors.border),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              _buildFieldLabel('Description', 'Optional - describe what this update does'),
+              _buildFieldLabel(
+                'Description',
+                'Optional - describe what this update does',
+              ),
               const SizedBox(height: 8),
               TextField(
                 controller: _descriptionController,
-                style: GoogleFonts.inter(fontSize: 13, color: AppColors.textPrimary),
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: AppColors.textPrimary,
+                ),
                 maxLines: 2,
                 decoration: InputDecoration(
                   hintText: 'e.g., Bug fix for LED blinking',
@@ -886,7 +997,10 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: AppColors.border),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -896,7 +1010,9 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
                 decoration: BoxDecoration(
                   color: AppColors.info.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.info.withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: AppColors.info.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -921,22 +1037,36 @@ class _UploadOTADialogState extends State<_UploadOTADialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('Cancel', style: GoogleFonts.inter(color: AppColors.textSecondary)),
+          child: Text(
+            'Cancel',
+            style: GoogleFonts.inter(color: AppColors.textSecondary),
+          ),
         ),
         ElevatedButton.icon(
-          onPressed: (_selectedFilePath != null || _selectedFileBytes != null) && _selectedFileName != null
+          onPressed:
+              (_selectedFilePath != null || _selectedFileBytes != null) &&
+                  _selectedFileName != null
               ? () => widget.onUpload(
-                    _selectedFilePath,
-                    _selectedFileBytes,
-                    _selectedFileName!,
-                    _versionController.text.isNotEmpty ? _versionController.text : null,
-                    _selectedType,
-                    _targetPathController.text.isNotEmpty ? _targetPathController.text : null,
-                    _descriptionController.text.isNotEmpty ? _descriptionController.text : null,
-                  )
+                  _selectedFilePath,
+                  _selectedFileBytes,
+                  _selectedFileName!,
+                  _versionController.text.isNotEmpty
+                      ? _versionController.text
+                      : null,
+                  _selectedType,
+                  _targetPathController.text.isNotEmpty
+                      ? _targetPathController.text
+                      : null,
+                  _descriptionController.text.isNotEmpty
+                      ? _descriptionController.text
+                      : null,
+                )
               : null,
           icon: Icon(LucideIcons.upload, size: 16),
-          label: Text('Upload File', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+          label: Text(
+            'Upload File',
+            style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+          ),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
@@ -1042,30 +1172,38 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
   List<PiDevice> get _availableDevices => widget.devices
       .where((d) => d.isOnline && !widget.file.deployedDeviceIds.contains(d.id))
       .toList();
-  
+
   /// Devices that have active (in-progress) deployments - cannot re-deploy
   List<PiDevice> get _deployedDevices => widget.devices
       .where((d) => widget.file.deployedDeviceIds.contains(d.id))
       .toList();
-  
+
   /// Devices that have completed deployments (success/failed/rolled_back) - can re-deploy
   List<PiDevice> get _previouslyDeployedDevices {
     final completedDeviceIds = widget.file.deployments
-        .where((d) => d.status == OTADeploymentStatus.success || 
-                      d.status == OTADeploymentStatus.failed ||
-                      d.status == OTADeploymentStatus.rolledBack)
+        .where(
+          (d) =>
+              d.status == OTADeploymentStatus.success ||
+              d.status == OTADeploymentStatus.failed ||
+              d.status == OTADeploymentStatus.rolledBack,
+        )
         .map((d) => d.deviceId)
         .toSet();
     return widget.devices
-        .where((d) => completedDeviceIds.contains(d.id) && 
-                      !widget.file.deployedDeviceIds.contains(d.id))
+        .where(
+          (d) =>
+              completedDeviceIds.contains(d.id) &&
+              !widget.file.deployedDeviceIds.contains(d.id),
+        )
         .toList();
   }
-  
+
   List<PiDevice> get _offlineDevices => widget.devices
-      .where((d) => !d.isOnline && !widget.file.deployedDeviceIds.contains(d.id))
+      .where(
+        (d) => !d.isOnline && !widget.file.deployedDeviceIds.contains(d.id),
+      )
       .toList();
-  
+
   OTADeploymentStatus? _getDeviceDeploymentStatus(int deviceId) {
     final deployment = widget.file.deployments
         .where((d) => d.deviceId == deviceId)
@@ -1135,7 +1273,11 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
                   color: AppColors.success.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(LucideIcons.send, color: AppColors.success, size: 20),
+                child: Icon(
+                  LucideIcons.send,
+                  color: AppColors.success,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1210,7 +1352,11 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
             // Select devices header with select all
             Row(
               children: [
-                Icon(LucideIcons.monitor, size: 16, color: AppColors.textSecondary),
+                Icon(
+                  LucideIcons.monitor,
+                  size: 16,
+                  color: AppColors.textSecondary,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   'Select Devices',
@@ -1242,14 +1388,20 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
                 decoration: BoxDecoration(
                   color: AppColors.warning.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.warning.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(LucideIcons.loader, size: 16, color: AppColors.warning),
+                        Icon(
+                          LucideIcons.loader,
+                          size: 16,
+                          color: AppColors.warning,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'In Progress (${_deployedDevices.length})',
@@ -1268,7 +1420,10 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
                       children: _deployedDevices.map((device) {
                         final status = _getDeviceDeploymentStatus(device.id);
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
                             borderRadius: BorderRadius.circular(6),
@@ -1278,13 +1433,21 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
                             children: [
                               Text(
                                 device.deviceId,
-                                style: GoogleFonts.inter(fontSize: 11, color: AppColors.textPrimary),
+                                style: GoogleFonts.inter(
+                                  fontSize: 11,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                               const SizedBox(width: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: _getStatusColor(status).withValues(alpha: 0.2),
+                                  color: _getStatusColor(
+                                    status,
+                                  ).withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
@@ -1313,14 +1476,20 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
                 decoration: BoxDecoration(
                   color: AppColors.textSecondary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.textSecondary.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: AppColors.textSecondary.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(LucideIcons.history, size: 16, color: AppColors.textSecondary),
+                        Icon(
+                          LucideIcons.history,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Previously Deployed - Can Re-deploy (${_previouslyDeployedDevices.length})',
@@ -1338,46 +1507,68 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
                       runSpacing: 4,
                       children: _previouslyDeployedDevices.map((device) {
                         final status = _getDeviceDeploymentStatus(device.id);
-                        final isSelected = _selectedDeviceIds.contains(device.id);
+                        final isSelected = _selectedDeviceIds.contains(
+                          device.id,
+                        );
                         return GestureDetector(
-                          onTap: device.isOnline ? () {
-                            setState(() {
-                              if (isSelected) {
-                                _selectedDeviceIds.remove(device.id);
-                              } else {
-                                _selectedDeviceIds.add(device.id);
-                              }
-                            });
-                          } : null,
+                          onTap: device.isOnline
+                              ? () {
+                                  setState(() {
+                                    if (isSelected) {
+                                      _selectedDeviceIds.remove(device.id);
+                                    } else {
+                                      _selectedDeviceIds.add(device.id);
+                                    }
+                                  });
+                                }
+                              : null,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: isSelected ? AppColors.primary.withValues(alpha: 0.2) : AppColors.surface,
+                              color: isSelected
+                                  ? AppColors.primary.withValues(alpha: 0.2)
+                                  : AppColors.surface,
                               borderRadius: BorderRadius.circular(6),
-                              border: isSelected ? Border.all(color: AppColors.primary) : null,
+                              border: isSelected
+                                  ? Border.all(color: AppColors.primary)
+                                  : null,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (device.isOnline)
                                   Icon(
-                                    isSelected ? LucideIcons.checkSquare : LucideIcons.square,
+                                    isSelected
+                                        ? LucideIcons.checkSquare
+                                        : LucideIcons.square,
                                     size: 14,
-                                    color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : AppColors.textSecondary,
                                   ),
                                 if (device.isOnline) const SizedBox(width: 4),
                                 Text(
                                   device.deviceId,
                                   style: GoogleFonts.inter(
-                                    fontSize: 11, 
-                                    color: device.isOnline ? AppColors.textPrimary : AppColors.textSecondary,
+                                    fontSize: 11,
+                                    color: device.isOnline
+                                        ? AppColors.textPrimary
+                                        : AppColors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: _getStatusColor(status).withValues(alpha: 0.2),
+                                    color: _getStatusColor(
+                                      status,
+                                    ).withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
@@ -1445,7 +1636,10 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
                         ),
                       ),
                       secondary: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.success.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(10),
@@ -1501,30 +1695,38 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
                   border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
                 ),
                 child: Column(
-                  children: _offlineDevices.map((device) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Icon(LucideIcons.monitorOff, size: 16, color: Colors.grey),
-                        const SizedBox(width: 8),
-                        Text(
-                          device.deviceId,
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: Colors.grey,
+                  children: _offlineDevices
+                      .map(
+                        (device) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Icon(
+                                LucideIcons.monitorOff,
+                                size: 16,
+                                color: Colors.grey,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                device.deviceId,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                'Unavailable',
+                                style: GoogleFonts.inter(
+                                  fontSize: 10,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const Spacer(),
-                        Text(
-                          'Unavailable',
-                          style: GoogleFonts.inter(
-                            fontSize: 10,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )).toList(),
+                      )
+                      .toList(),
                 ),
               ),
             ],
@@ -1539,7 +1741,11 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
                 ),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.checkCircle, size: 16, color: AppColors.success),
+                    Icon(
+                      LucideIcons.checkCircle,
+                      size: 16,
+                      color: AppColors.success,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       '${_selectedDeviceIds.length} device${_selectedDeviceIds.length > 1 ? 's' : ''} will receive this update',
@@ -1559,7 +1765,10 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('Cancel', style: GoogleFonts.inter(color: AppColors.textSecondary)),
+          child: Text(
+            'Cancel',
+            style: GoogleFonts.inter(color: AppColors.textSecondary),
+          ),
         ),
         ElevatedButton.icon(
           onPressed: _selectedDeviceIds.isNotEmpty
@@ -1567,8 +1776,8 @@ class _DeployOTADialogState extends State<_DeployOTADialog> {
               : null,
           icon: Icon(LucideIcons.send, size: 16),
           label: Text(
-            _selectedDeviceIds.isEmpty 
-                ? 'Select Devices' 
+            _selectedDeviceIds.isEmpty
+                ? 'Select Devices'
                 : 'Deploy to ${_selectedDeviceIds.length} Device${_selectedDeviceIds.length > 1 ? 's' : ''}',
             style: GoogleFonts.inter(fontWeight: FontWeight.w600),
           ),
@@ -1587,18 +1796,17 @@ class _RollbackDialog extends StatefulWidget {
   final List<PiDevice> devices;
   final Function(int deviceId, String backupName, String targetDir) onRollback;
 
-  const _RollbackDialog({
-    required this.devices,
-    required this.onRollback,
-  });
+  const _RollbackDialog({required this.devices, required this.onRollback});
 
   @override
   State<_RollbackDialog> createState() => _RollbackDialogState();
 }
 
 class _RollbackDialogState extends State<_RollbackDialog> {
-  final _targetDirController = TextEditingController(text: '/home/satya/Desktop/Updated_codes/');
-  
+  final _targetDirController = TextEditingController(
+    text: '/home/satya/Desktop/Updated_codes/',
+  );
+
   int? _selectedDeviceId;
   List<String> _backups = [];
   String? _selectedBackup;
@@ -1613,7 +1821,7 @@ class _RollbackDialogState extends State<_RollbackDialog> {
 
   Future<void> _loadBackups() async {
     if (_selectedDeviceId == null) return;
-    
+
     setState(() {
       _isLoadingBackups = true;
       _error = null;
@@ -1688,13 +1896,22 @@ class _RollbackDialogState extends State<_RollbackDialog> {
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: AppColors.border),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                 ),
-                hint: Text('Select a device', style: GoogleFonts.inter(color: AppColors.textSecondary)),
+                hint: Text(
+                  'Select a device',
+                  style: GoogleFonts.inter(color: AppColors.textSecondary),
+                ),
                 items: widget.devices.where((d) => d.isOnline).map((device) {
                   return DropdownMenuItem<int>(
                     value: device.id,
-                    child: Text(device.deviceId, style: GoogleFonts.inter(color: AppColors.textPrimary)),
+                    child: Text(
+                      device.deviceId,
+                      style: GoogleFonts.inter(color: AppColors.textPrimary),
+                    ),
                   );
                 }).toList(),
                 onChanged: (value) {
@@ -1721,9 +1938,21 @@ class _RollbackDialogState extends State<_RollbackDialog> {
               if (_isLoadingBackups)
                 const Center(child: CircularProgressIndicator())
               else if (_error != null)
-                Text(_error!, style: GoogleFonts.inter(color: AppColors.error, fontSize: 12))
+                Text(
+                  _error!,
+                  style: GoogleFonts.inter(
+                    color: AppColors.error,
+                    fontSize: 12,
+                  ),
+                )
               else if (_backups.isEmpty && _selectedDeviceId != null)
-                Text('No backups found', style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 12))
+                Text(
+                  'No backups found',
+                  style: GoogleFonts.inter(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                )
               else if (_backups.isNotEmpty)
                 Container(
                   height: 150,
@@ -1744,7 +1973,10 @@ class _RollbackDialogState extends State<_RollbackDialog> {
                         },
                         title: Text(
                           backup,
-                          style: GoogleFonts.inter(fontSize: 12, color: AppColors.textPrimary),
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                         dense: true,
                         activeColor: AppColors.warning,
@@ -1764,7 +1996,10 @@ class _RollbackDialogState extends State<_RollbackDialog> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _targetDirController,
-                style: GoogleFonts.sourceCodePro(fontSize: 12, color: AppColors.textPrimary),
+                style: GoogleFonts.sourceCodePro(
+                  fontSize: 12,
+                  color: AppColors.textPrimary,
+                ),
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: AppColors.surface,
@@ -1773,7 +2008,10 @@ class _RollbackDialogState extends State<_RollbackDialog> {
                     borderSide: BorderSide(color: AppColors.border),
                   ),
                   hintText: '/path/to/restore/',
-                  hintStyle: GoogleFonts.sourceCodePro(color: AppColors.textSecondary, fontSize: 12),
+                  hintStyle: GoogleFonts.sourceCodePro(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
@@ -1782,21 +2020,30 @@ class _RollbackDialogState extends State<_RollbackDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Cancel', style: GoogleFonts.inter(color: AppColors.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: GoogleFonts.inter(color: AppColors.textSecondary),
+            ),
           ),
           ElevatedButton(
-            onPressed: _selectedDeviceId != null && _selectedBackup != null && _targetDirController.text.isNotEmpty
+            onPressed:
+                _selectedDeviceId != null &&
+                    _selectedBackup != null &&
+                    _targetDirController.text.isNotEmpty
                 ? () => widget.onRollback(
-                      _selectedDeviceId!,
-                      _selectedBackup!,
-                      _targetDirController.text,
-                    )
+                    _selectedDeviceId!,
+                    _selectedBackup!,
+                    _targetDirController.text,
+                  )
                 : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.warning,
               foregroundColor: Colors.white,
             ),
-            child: Text('Restore Backup', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+            child: Text(
+              'Restore Backup',
+              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -1826,11 +2073,12 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
   bool _isChecking = false;
   String? _error;
 
-  List<PiDevice> get _onlineDevices => widget.devices.where((d) => d.isOnline).toList();
+  List<PiDevice> get _onlineDevices =>
+      widget.devices.where((d) => d.isOnline).toList();
 
   Future<void> _checkUpdates() async {
     if (_selectedDevice == null) return;
-    
+
     setState(() {
       _isChecking = true;
       _error = null;
@@ -1876,7 +2124,11 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                     color: AppColors.success.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(LucideIcons.refreshCw, color: AppColors.success, size: 20),
+                  child: Icon(
+                    LucideIcons.refreshCw,
+                    color: AppColors.success,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1930,9 +2182,15 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(color: AppColors.border),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                 ),
-                hint: Text('Choose a device', style: GoogleFonts.inter(color: AppColors.textSecondary)),
+                hint: Text(
+                  'Choose a device',
+                  style: GoogleFonts.inter(color: AppColors.textSecondary),
+                ),
                 items: _onlineDevices.map((device) {
                   return DropdownMenuItem<PiDevice>(
                     value: device,
@@ -1947,7 +2205,12 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(device.deviceId, style: GoogleFonts.inter(color: AppColors.textPrimary)),
+                        Text(
+                          device.deviceId,
+                          style: GoogleFonts.inter(
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -1965,15 +2228,22 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _selectedDevice != null && !_isChecking ? _checkUpdates : null,
+                  onPressed: _selectedDevice != null && !_isChecking
+                      ? _checkUpdates
+                      : null,
                   icon: _isChecking
                       ? SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : Icon(LucideIcons.search, size: 16),
-                  label: Text(_isChecking ? 'Checking...' : 'Check for Updates'),
+                  label: Text(
+                    _isChecking ? 'Checking...' : 'Check for Updates',
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.success,
                     foregroundColor: Colors.white,
@@ -1989,16 +2259,25 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                   decoration: BoxDecoration(
                     color: AppColors.error.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Icon(LucideIcons.alertCircle, size: 18, color: AppColors.error),
+                      Icon(
+                        LucideIcons.alertCircle,
+                        size: 18,
+                        color: AppColors.error,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           _error!,
-                          style: GoogleFonts.inter(fontSize: 12, color: AppColors.error),
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: AppColors.error,
+                          ),
                         ),
                       ),
                     ],
@@ -2014,7 +2293,9 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                     decoration: BoxDecoration(
                       color: AppColors.success.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: AppColors.success.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -2024,7 +2305,11 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                             color: AppColors.success.withValues(alpha: 0.2),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(LucideIcons.checkCircle, size: 24, color: AppColors.success),
+                          child: Icon(
+                            LucideIcons.checkCircle,
+                            size: 24,
+                            color: AppColors.success,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -2059,11 +2344,17 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                     decoration: BoxDecoration(
                       color: AppColors.warning.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: AppColors.warning.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        Icon(LucideIcons.alertTriangle, size: 18, color: AppColors.warning),
+                        Icon(
+                          LucideIcons.alertTriangle,
+                          size: 18,
+                          color: AppColors.warning,
+                        ),
                         const SizedBox(width: 10),
                         Text(
                           '${_result!.updates.length} update${_result!.updates.length > 1 ? 's' : ''} available',
@@ -2098,7 +2389,11 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                             children: [
                               Row(
                                 children: [
-                                  Icon(LucideIcons.fileCode, size: 18, color: AppColors.primary),
+                                  Icon(
+                                    LucideIcons.fileCode,
+                                    size: 18,
+                                    color: AppColors.primary,
+                                  ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
@@ -2112,9 +2407,14 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                                   ),
                                   if (update.version != null)
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: AppColors.primary.withValues(alpha: 0.15),
+                                        color: AppColors.primary.withValues(
+                                          alpha: 0.15,
+                                        ),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: Text(
@@ -2131,20 +2431,34 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                               const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  Icon(LucideIcons.hardDrive, size: 12, color: AppColors.textSecondary),
+                                  Icon(
+                                    LucideIcons.hardDrive,
+                                    size: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     update.formattedSize,
-                                    style: GoogleFonts.inter(fontSize: 11, color: AppColors.textSecondary),
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      color: AppColors.textSecondary,
+                                    ),
                                   ),
                                   if (update.targetPath != null) ...[
                                     const SizedBox(width: 12),
-                                    Icon(LucideIcons.folderOpen, size: 12, color: AppColors.textSecondary),
+                                    Icon(
+                                      LucideIcons.folderOpen,
+                                      size: 12,
+                                      color: AppColors.textSecondary,
+                                    ),
                                     const SizedBox(width: 4),
                                     Expanded(
                                       child: Text(
                                         update.targetPath!,
-                                        style: GoogleFonts.inter(fontSize: 11, color: AppColors.textSecondary),
+                                        style: GoogleFonts.inter(
+                                          fontSize: 11,
+                                          color: AppColors.textSecondary,
+                                        ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
@@ -2155,13 +2469,18 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
                               SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton.icon(
-                                  onPressed: () => widget.onTriggerUpdate(_selectedDevice!.id, update),
+                                  onPressed: () => widget.onTriggerUpdate(
+                                    _selectedDevice!.id,
+                                    update,
+                                  ),
                                   icon: Icon(LucideIcons.download, size: 14),
                                   label: Text('Install Now'),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.primary,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 8),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 8,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -2179,7 +2498,10 @@ class _CheckUpdatesDialogState extends State<_CheckUpdatesDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Close', style: GoogleFonts.inter(color: AppColors.textSecondary)),
+            child: Text(
+              'Close',
+              style: GoogleFonts.inter(color: AppColors.textSecondary),
+            ),
           ),
         ],
       ),
@@ -2275,10 +2597,7 @@ class _InfoChip extends StatelessWidget {
   final IconData icon;
   final String label;
 
-  const _InfoChip({
-    required this.icon,
-    required this.label,
-  });
+  const _InfoChip({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {

@@ -20,6 +20,7 @@ func Setup(r *gin.Engine, cfg *config.Config, db *database.DB, wsHub *ws.Hub, rt
 	r.Use(middleware.CORS(cfg))
 	r.Use(gin.Recovery())
 	r.Static("/static", "./static")
+	r.Static("/uploads", cfg.UploadDir)
 	registerDashboardRoutes(r)
 	r.StaticFile("/stream", "./static/stream-sender.html")
 	r.StaticFile("/stream-sender", "./static/stream-sender.html")
@@ -30,6 +31,12 @@ func Setup(r *gin.Engine, cfg *config.Config, db *database.DB, wsHub *ws.Hub, rt
 	driverH := &handlers.DriverHandler{DB: db}
 	dashH := &handlers.DashboardHandler{DB: db}
 	fleetH := &handlers.FleetHandler{DB: db}
+	liveLocationH := handlers.NewLiveLocationHandler(db)
+	deviceH := &handlers.DeviceHandler{DB: db}
+	accountH := &handlers.AccountHandler{DB: db}
+	reportH := &handlers.ReportHandler{DB: db}
+	uploadH := &handlers.UploadHandler{Cfg: cfg}
+	opsH := &handlers.OperationsHandler{DB: db}
 
 	api := r.Group("/api")
 	{
@@ -44,6 +51,7 @@ func Setup(r *gin.Engine, cfg *config.Config, db *database.DB, wsHub *ws.Hub, rt
 		api.GET("/webrtc/ice", rtcHub.ICEConfig)
 		api.GET("/webrtc/rooms/:room/status", rtcHub.RoomStatus)
 		api.GET("/webrtc/signaling", rtcHub.HandleSignaling)
+		api.POST("/live-location/update", liveLocationH.Update)
 
 		// Live data (partially public for ingest from devices)
 		liveGroup := api.Group("/live-data")
@@ -61,6 +69,14 @@ func Setup(r *gin.Engine, cfg *config.Config, db *database.DB, wsHub *ws.Hub, rt
 		protected.Use(middleware.AuthRequired(cfg))
 		{
 			protected.GET("/auth/me", authH.Me)
+			protected.GET("/profile", accountH.Profile)
+			protected.PUT("/profile", accountH.UpdateProfile)
+			protected.PUT("/profile/password", accountH.ChangePassword)
+			protected.GET("/settings", accountH.Settings)
+			protected.PUT("/settings", accountH.UpdateSettings)
+			protected.GET("/notifications", accountH.Notifications)
+			protected.GET("/notifications/unread-count", accountH.UnreadNotificationCount)
+			protected.PUT("/notifications/:id/read", accountH.MarkNotificationRead)
 
 			// Dashboard (unwrapped JSON for Flutter dio datasources)
 			protected.GET("/admin-dashboard", dashH.AdminDashboard)
@@ -79,6 +95,7 @@ func Setup(r *gin.Engine, cfg *config.Config, db *database.DB, wsHub *ws.Hub, rt
 			protected.GET("/get-track-vehicle/:id", vehicleH.GetTrackVehicle)
 			protected.GET("/get-graph-vehicle/:id", vehicleH.GetGraphVehicle)
 			protected.GET("/vehicle-live-location/:id", vehicleH.VehicleLiveLocation)
+			protected.GET("/live-location/vehicle/:vehicle_id", liveLocationH.GetVehicle)
 			protected.GET("/trip-logs/:id", vehicleH.TripLogs)
 			protected.GET("/batch-vehicle-status", vehicleH.BatchVehicleStatus)
 			protected.POST("/get-route-by-date", vehicleH.GetRouteByDate)
@@ -86,6 +103,9 @@ func Setup(r *gin.Engine, cfg *config.Config, db *database.DB, wsHub *ws.Hub, rt
 			protected.GET("/vehicles/:vehicleId/current-driver", vehicleH.CurrentDriver)
 			protected.GET("/vehicle-images/:id", vehicleH.VehicleImages)
 			protected.GET("/vehicle-images/:id/date-summary", vehicleH.VehicleImagesDateSummary)
+			protected.GET("/trips", reportH.Trips)
+			protected.GET("/trip-report/:id", reportH.TripReport)
+			protected.POST("/trip-report", reportH.TripReportByDate)
 
 			// Drivers
 			protected.GET("/get-drivers", driverH.GetDrivers)
@@ -101,6 +121,8 @@ func Setup(r *gin.Engine, cfg *config.Config, db *database.DB, wsHub *ws.Hub, rt
 			protected.GET("/driver-feed/:id/date-summary", driverH.DriverFeedDateSummary)
 			protected.GET("/driver-aps-alerts/:id", driverH.DriverApsAlerts)
 			protected.GET("/get-all-drivers", driverH.GetAllDrivers)
+			protected.GET("/driver-trip-report/:id", reportH.DriverTripReport)
+			protected.POST("/driver-trip-report", reportH.DriverTripReportByDate)
 			protected.POST("/drivers/:id/register-face", driverH.RegisterFace)
 			protected.DELETE("/drivers/:id/face", driverH.DeleteFace)
 			protected.GET("/drivers/:id/recognition-logs", driverH.RecognitionLogs)
@@ -115,7 +137,23 @@ func Setup(r *gin.Engine, cfg *config.Config, db *database.DB, wsHub *ws.Hub, rt
 			protected.DELETE("/delete-fleet/:id", fleetH.DeleteFleet)
 			protected.GET("/get-fleet-owners", fleetH.GetFleetOwners)
 
-			handlers.RegisterStubs(protected)
+			protected.GET("/get-device", deviceH.ListDevices)
+			protected.GET("/get-devices", deviceH.ListDevices)
+			protected.GET("/devices", deviceH.ListDevices)
+			protected.POST("/create-device", deviceH.CreateDevice)
+			protected.POST("/search-device", deviceH.SearchDevices)
+			protected.POST("/assign-device", deviceH.AssignDevice)
+			protected.DELETE("/unassign-device/:id", deviceH.UnassignDevice)
+			protected.GET("/unassign-device-info/:id", deviceH.UnassignDeviceInfo)
+			protected.DELETE("/delete-device/:id", deviceH.DeleteDevice)
+			protected.GET("/search-users", deviceH.SearchUsers)
+
+			protected.POST("/upload/vehicle-image", uploadH.VehicleImage)
+			protected.POST("/upload/driver-image", uploadH.DriverImage)
+			protected.POST("/upload/fleet-image", uploadH.FleetImage)
+
+			protected.GET("/aps-stats", dashH.ApsStats)
+			opsH.Register(protected)
 		}
 
 		// Vehicle WebSocket for dashboard real-time updates

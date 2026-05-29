@@ -8,7 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/services/websocket_service.dart';
 
 /// Enhanced Live Tracking Map Widget
@@ -80,7 +80,10 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
 
     // Initialize position
     if (widget.initialLatitude != null && widget.initialLongitude != null) {
-      _currentPosition = LatLng(widget.initialLatitude!, widget.initialLongitude!);
+      _currentPosition = LatLng(
+        widget.initialLatitude!,
+        widget.initialLongitude!,
+      );
       _targetPosition = _currentPosition;
     }
 
@@ -152,13 +155,13 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
       return;
     }
 
-    _positionAnimation = LatLngTween(
-      begin: _currentPosition!,
-      end: target,
-    ).animate(CurvedAnimation(
-      parent: _positionAnimController,
-      curve: Curves.easeOutCubic,
-    ));
+    _positionAnimation = LatLngTween(begin: _currentPosition!, end: target)
+        .animate(
+          CurvedAnimation(
+            parent: _positionAnimController,
+            curve: Curves.easeOutCubic,
+          ),
+        );
 
     _positionAnimController.forward(from: 0).then((_) {
       setState(() {
@@ -173,13 +176,16 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
     if (diff > 180) diff -= 360;
     if (diff < -180) diff += 360;
 
-    _headingAnimation = Tween<double>(
-      begin: _currentHeading,
-      end: _currentHeading + diff,
-    ).animate(CurvedAnimation(
-      parent: _headingAnimController,
-      curve: Curves.easeOut,
-    ));
+    _headingAnimation =
+        Tween<double>(
+          begin: _currentHeading,
+          end: _currentHeading + diff,
+        ).animate(
+          CurvedAnimation(
+            parent: _headingAnimController,
+            curve: Curves.easeOut,
+          ),
+        );
 
     _headingAnimController.forward(from: 0).then((_) {
       setState(() {
@@ -194,7 +200,8 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
     final lat2 = to.latitude * math.pi / 180;
 
     final y = math.sin(dLon) * math.cos(lat2);
-    final x = math.cos(lat1) * math.sin(lat2) -
+    final x =
+        math.cos(lat1) * math.sin(lat2) -
         math.sin(lat1) * math.cos(lat2) * math.cos(dLon);
 
     return (math.atan2(y, x) * 180 / math.pi + 360) % 360;
@@ -279,7 +286,8 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
                           _headingAnimController,
                         ]),
                         builder: (context, child) {
-                          final heading = _headingAnimation?.value ?? _currentHeading;
+                          final heading =
+                              _headingAnimation?.value ?? _currentHeading;
                           return _VehicleMarker(
                             heading: heading,
                             status: _currentStatus,
@@ -296,26 +304,13 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
         ),
 
         // Top overlay - Vehicle info
-        Positioned(
-          top: 12,
-          left: 12,
-          right: 12,
-          child: _buildInfoOverlay(),
-        ),
+        Positioned(top: 12, left: 12, right: 12, child: _buildInfoOverlay()),
 
         // Bottom overlay - Controls
-        Positioned(
-          bottom: 12,
-          right: 12,
-          child: _buildControls(),
-        ),
+        Positioned(bottom: 12, right: 12, child: _buildControls()),
 
         // Speed indicator
-        Positioned(
-          bottom: 12,
-          left: 12,
-          child: _buildSpeedIndicator(),
-        ),
+        Positioned(bottom: 12, left: 12, child: _buildSpeedIndicator()),
       ],
     );
   }
@@ -334,7 +329,8 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
             width: 8,
             height: 8,
             decoration: BoxDecoration(
-              color: _lastUpdate != null &&
+              color:
+                  _lastUpdate != null &&
                       DateTime.now().difference(_lastUpdate!).inSeconds < 30
                   ? AppColors.success
                   : Colors.orange,
@@ -395,7 +391,10 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
               _autoFollow = !_autoFollow;
             });
             if (_autoFollow && _currentPosition != null) {
-              _mapController.move(_currentPosition!, _mapController.camera.zoom);
+              _mapController.move(
+                _currentPosition!,
+                _mapController.camera.zoom,
+              );
             }
           },
           tooltip: _autoFollow ? 'Auto-follow ON' : 'Auto-follow OFF',
@@ -403,7 +402,7 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
         const SizedBox(height: 8),
         // Trail toggle
         _ControlButton(
-          icon: LucideIcons.route,
+          icon: LucideIcons.map,
           isActive: _showTrail,
           onTap: () {
             setState(() {
@@ -463,10 +462,7 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
           ),
           Text(
             'km/h',
-            style: GoogleFonts.inter(
-              fontSize: 10,
-              color: Colors.white70,
-            ),
+            style: GoogleFonts.inter(fontSize: 10, color: Colors.white70),
           ),
         ],
       ),
@@ -477,7 +473,7 @@ class _LiveTrackingMapState extends State<LiveTrackingMap>
 /// Custom LatLng Tween for smooth position interpolation
 class LatLngTween extends Tween<LatLng> {
   LatLngTween({required LatLng begin, required LatLng end})
-      : super(begin: begin, end: end);
+    : super(begin: begin, end: end);
 
   @override
   LatLng lerp(double t) {
@@ -583,11 +579,7 @@ class _ControlButton extends StatelessWidget {
                 : Colors.black.withValues(alpha: 0.7),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(
-            icon,
-            size: 20,
-            color: Colors.white,
-          ),
+          child: Icon(icon, size: 20, color: Colors.white),
         ),
       ),
     );

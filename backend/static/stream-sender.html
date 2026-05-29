@@ -50,7 +50,14 @@
     const startBtn = document.getElementById('startBtn');
     const stopBtn = document.getElementById('stopBtn');
 
-    let pc, ws, localStream;
+    const streamId = params.get('stream') || ('stream_' + Date.now().toString(36));
+    let deviceId = localStorage.getItem('sapience_device_id');
+    if (!deviceId) {
+      deviceId = 'device_' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('sapience_device_id', deviceId);
+    }
+
+    let pc, ws, localStream, locationWatchId, locationTimer, lastPosition, activeVehicleId;
 
     function apiUrl(path) {
       const base = apiInput.value.replace(/\/$/, '');
@@ -75,6 +82,73 @@
       return data.iceServers || [{ urls: 'stun:stun.l.google.com:19302' }];
     }
 
+    async function sendLocation(position, status = 'online') {
+      if (!activeVehicleId || !position) return;
+      const coords = position.coords;
+      const payload = {
+        vehicle_id: activeVehicleId,
+        stream_id: streamId,
+        device_id: deviceId,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        speed: coords.speed == null ? 0 : coords.speed * 3.6,
+        accuracy: coords.accuracy || 0,
+        timestamp: new Date(position.timestamp || Date.now()).toISOString(),
+        status,
+      };
+
+      try {
+        await fetch(apiUrl('/live-location/update'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          keepalive: status !== 'online',
+        });
+      } catch (err) {
+        console.warn('Location update failed', err);
+      }
+    }
+
+    function startLocationUpdates(vehicleId) {
+      activeVehicleId = vehicleId;
+      if (!navigator.geolocation) {
+        setStatus('Camera ready, but GPS is not supported on this browser', false);
+        return;
+      }
+
+      locationWatchId = navigator.geolocation.watchPosition(
+        (position) => {
+          lastPosition = position;
+          sendLocation(position, 'online');
+        },
+        (err) => {
+          console.warn('Location permission/error', err);
+          setStatus('Camera ready, but location permission is required for live map', false);
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      );
+
+      locationTimer = setInterval(() => {
+        if (lastPosition) sendLocation(lastPosition, 'online');
+      }, 5000);
+    }
+
+    function stopLocationUpdates() {
+      if (locationWatchId != null) {
+        navigator.geolocation.clearWatch(locationWatchId);
+        locationWatchId = null;
+      }
+      if (locationTimer) {
+        clearInterval(locationTimer);
+        locationTimer = null;
+      }
+      if (lastPosition) {
+        sendLocation(lastPosition, 'offline');
+      }
+      activeVehicleId = null;
+      lastPosition = null;
+    }
+
     async function createAndSendOffer(room) {
       if (!pc || !ws || ws.readyState !== WebSocket.OPEN) return;
       const offer = await pc.createOffer();
@@ -84,12 +158,17 @@
 
     async function start() {
       const vehicleId = vehicleInput.value.trim();
+      if (!vehicleId) {
+        setStatus('Vehicle ID is required for streaming and live location', false);
+        return;
+      }
       const room = vehicleId ? 'vehicle-' + vehicleId : (params.get('room') || 'default');
       startBtn.disabled = true;
       setStatus('Requesting camera…', false);
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true });
         preview.srcObject = localStream;
+        startLocationUpdates(vehicleId);
         const iceServers = await loadIce();
         pc = new RTCPeerConnection({ iceServers });
         localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
@@ -126,6 +205,7 @@
     }
 
     function stop() {
+      stopLocationUpdates();
       if (ws) { ws.close(); ws = null; }
       if (pc) { pc.close(); pc = null; }
       if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }

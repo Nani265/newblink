@@ -1,5 +1,6 @@
 backend/.env
 backend/data/
+backend/.gocache/
 backend/gocache/
 backend/dashboard/
 backend/*.exe

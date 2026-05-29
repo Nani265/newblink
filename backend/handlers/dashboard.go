@@ -287,6 +287,121 @@ func (h *DashboardHandler) ApsAlerts(c *gin.Context) {
 	})
 }
 
+// ApsStats returns APS analytics for the selected date range and optional vehicle.
+func (h *DashboardHandler) ApsStats(c *gin.Context) {
+	where := "1=1"
+	args := []interface{}{}
+	ownerID := h.ownerFromQueryOrUser(c)
+	if ownerID != nil {
+		where += " AND owner_id = ?"
+		args = append(args, *ownerID)
+	}
+	if vehicleID := c.Query("vehicle_id"); vehicleID != "" {
+		where += " AND vehicle_id = ?"
+		args = append(args, vehicleID)
+	}
+	where, args = applyDateFilter(where, args, "created_at", c)
+
+	counts := eventCounts(h.DB, where, args)
+	speed := h.speedStatsForAPS(c)
+	risk := []gin.H{
+		{"timeframe": "Morning", "value": counts["fatigue"], "percentage": percentage(counts["fatigue"], counts["total"]), "risk_level": riskLevel(counts["fatigue"])},
+		{"timeframe": "Afternoon", "value": counts["overspeed"], "percentage": percentage(counts["overspeed"], counts["total"]), "risk_level": riskLevel(counts["overspeed"])},
+		{"timeframe": "Night", "value": counts["sleep"] + counts["no_face"], "percentage": percentage(counts["sleep"]+counts["no_face"], counts["total"]), "risk_level": riskLevel(counts["sleep"] + counts["no_face"])},
+	}
+	critical := []gin.H{
+		{"timeframe": "Fatigue", "count": counts["fatigue"], "fatigue": counts["fatigue"], "overspeed": 0, "no_face": 0, "sleep": 0, "distraction": 0},
+		{"timeframe": "Overspeed", "count": counts["overspeed"], "fatigue": 0, "overspeed": counts["overspeed"], "no_face": 0, "sleep": 0, "distraction": 0},
+		{"timeframe": "Sleep", "count": counts["sleep"], "fatigue": 0, "overspeed": 0, "no_face": 0, "sleep": counts["sleep"], "distraction": 0},
+		{"timeframe": "No Face", "count": counts["no_face"], "fatigue": 0, "overspeed": 0, "no_face": counts["no_face"], "sleep": 0, "distraction": 0},
+	}
+
+	var vehicleName string
+	var vehicleID interface{}
+	if vid := c.Query("vehicle_id"); vid != "" {
+		vehicleID = vid
+		_ = h.DB.QueryRow(`SELECT vehicle_name FROM vehicles WHERE id = ?`, vid).Scan(&vehicleName)
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"alerts": gin.H{
+			"total_alerts":       counts["total"],
+			"fatigue_events":     counts["fatigue"],
+			"overspeed_events":   counts["overspeed"],
+			"distraction_events": counts["distraction"],
+			"sleep_events":       counts["sleep"],
+			"no_face_events":     counts["no_face"],
+		},
+		"risk_analysis":         risk,
+		"speed_analysis":        speed,
+		"critical_events_chart": critical,
+		"aps_score": gin.H{
+			"overall_score":       apsScore(counts["total"]),
+			"sleeping_rating":     apsScore(counts["sleep"]),
+			"yawning_rating":      apsScore(counts["fatigue"]),
+			"rash_driving_rating": apsScore(counts["distraction"]),
+			"overspeeding_rating": apsScore(counts["overspeed"]),
+			"daily_breakdown":     []interface{}{},
+		},
+		"vehicle_id":   vehicleID,
+		"vehicle_name": vehicleName,
+	})
+}
+
+func (h *DashboardHandler) speedStatsForAPS(c *gin.Context) gin.H {
+	where := "1=1"
+	args := []interface{}{}
+	if vehicleID := c.Query("vehicle_id"); vehicleID != "" {
+		where += " AND vehicle_id = ?"
+		args = append(args, vehicleID)
+	}
+	where, args = applyDateFilter(where, args, "created_at", c)
+	var avg, high, low, current, accelAvg, accelHigh, accelLow float64
+	_ = h.DB.QueryRow(`
+		SELECT COALESCE(AVG(speed),0), COALESCE(MAX(speed),0), COALESCE(MIN(speed),0),
+		       COALESCE(MAX(id),0), COALESCE(AVG(acceleration),0),
+		       COALESCE(MAX(acceleration),0), COALESCE(MIN(acceleration),0)
+		FROM live_vehicle_data WHERE `+where, args...).Scan(&avg, &high, &low, new(int), &accelAvg, &accelHigh, &accelLow)
+	_ = h.DB.QueryRow(`SELECT COALESCE(speed,0) FROM live_vehicle_data WHERE `+where+` ORDER BY id DESC LIMIT 1`, args...).Scan(&current)
+	return gin.H{
+		"speed_data":     []interface{}{},
+		"current_avg":    avg,
+		"highest_avg":    high,
+		"lowest_avg":     low,
+		"current_change": 0,
+		"highest_change": 0,
+		"lowest_change":  0,
+		"current_speed":  current,
+		"accel_avg":      accelAvg,
+		"accel_highest":  accelHigh,
+		"accel_lowest":   accelLow,
+	}
+}
+
+func percentage(value, total int) int {
+	if total <= 0 {
+		return 0
+	}
+	return int(float64(value) / float64(total) * 100)
+}
+
+func riskLevel(value int) string {
+	if value >= 5 {
+		return "high"
+	}
+	return "low"
+}
+
+func apsScore(events int) float64 {
+	if events <= 0 {
+		return 5
+	}
+	if events >= 25 {
+		return 0
+	}
+	return 5 - float64(events)/5
+}
+
 func (h *DashboardHandler) ownerFromQueryOrUser(c *gin.Context) *int {
 	if oid := c.Query("owner_id"); oid != "" {
 		if id, err := strconv.Atoi(oid); err == nil {

@@ -136,6 +136,21 @@ CREATE TABLE IF NOT EXISTS live_vehicle_data (
 	created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS live_locations (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	vehicle_id TEXT NOT NULL UNIQUE,
+	stream_id TEXT NOT NULL DEFAULT '',
+	device_id TEXT NOT NULL DEFAULT '',
+	latitude REAL NOT NULL,
+	longitude REAL NOT NULL,
+	speed REAL NOT NULL DEFAULT 0,
+	accuracy REAL NOT NULL DEFAULT 0,
+	timestamp TEXT NOT NULL,
+	status TEXT NOT NULL DEFAULT 'online',
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS aps_events (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	vehicle_id INTEGER REFERENCES vehicles(id) ON DELETE CASCADE,
@@ -154,9 +169,40 @@ CREATE TABLE IF NOT EXISTS devices (
 	device_id TEXT NOT NULL UNIQUE,
 	device_type TEXT NOT NULL DEFAULT 'DC',
 	serial_number TEXT NOT NULL DEFAULT '',
+	access_token TEXT NOT NULL DEFAULT '',
+	timestamp TEXT NOT NULL DEFAULT '',
+	state TEXT NOT NULL DEFAULT 'manufactured',
 	status TEXT NOT NULL DEFAULT 'available',
 	owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+	fleet_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
 	vehicle_id INTEGER REFERENCES vehicles(id) ON DELETE SET NULL,
+	first_data_at TEXT,
+	last_data_received_at TEXT,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	email TEXT NOT NULL,
+	token TEXT NOT NULL UNIQUE,
+	expires_at TEXT NOT NULL,
+	used_at TEXT,
+	created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_settings (
+	user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+	payload_json TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS app_records (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	kind TEXT NOT NULL,
+	owner_id INTEGER,
+	status TEXT NOT NULL DEFAULT '',
+	payload_json TEXT NOT NULL,
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
@@ -189,14 +235,27 @@ CREATE INDEX IF NOT EXISTS idx_vehicles_owner ON vehicles(owner_id);
 CREATE INDEX IF NOT EXISTS idx_drivers_owner ON drivers(owner_id);
 CREATE INDEX IF NOT EXISTS idx_trip_logs_vehicle ON trip_logs(vehicle_id);
 CREATE INDEX IF NOT EXISTS idx_live_data_vehicle ON live_vehicle_data(vehicle_id);
+CREATE INDEX IF NOT EXISTS idx_live_locations_vehicle ON live_locations(vehicle_id);
 CREATE INDEX IF NOT EXISTS idx_aps_events_vehicle ON aps_events(vehicle_id);
 CREATE INDEX IF NOT EXISTS idx_aps_events_created ON aps_events(created_at);
+CREATE INDEX IF NOT EXISTS idx_app_records_kind ON app_records(kind);
+CREATE INDEX IF NOT EXISTS idx_app_records_status ON app_records(status);
 `
 	if _, err := db.Exec(schema); err != nil {
 		return err
 	}
 	// Migrations for existing databases
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN fleet_name TEXT NOT NULL DEFAULT ''`)
+	for _, stmt := range []string{
+		`ALTER TABLE devices ADD COLUMN access_token TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE devices ADD COLUMN timestamp TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE devices ADD COLUMN state TEXT NOT NULL DEFAULT 'manufactured'`,
+		`ALTER TABLE devices ADD COLUMN fleet_id INTEGER REFERENCES users(id) ON DELETE SET NULL`,
+		`ALTER TABLE devices ADD COLUMN first_data_at TEXT`,
+		`ALTER TABLE devices ADD COLUMN last_data_received_at TEXT`,
+	} {
+		_, _ = db.Exec(stmt)
+	}
 	log.Println("database schema ready")
 	return nil
 }

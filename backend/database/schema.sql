@@ -96,6 +96,21 @@ CREATE TABLE live_vehicle_data (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE live_locations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vehicle_id TEXT NOT NULL UNIQUE,
+    stream_id TEXT NOT NULL DEFAULT '',
+    device_id TEXT NOT NULL DEFAULT '',
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    speed REAL NOT NULL DEFAULT 0,
+    accuracy REAL NOT NULL DEFAULT 0,
+    timestamp TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'online',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE TABLE aps_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     vehicle_id INTEGER REFERENCES vehicles(id) ON DELETE CASCADE,
@@ -114,9 +129,40 @@ CREATE TABLE devices (
     device_id TEXT NOT NULL UNIQUE,
     device_type TEXT NOT NULL DEFAULT 'DC',
     serial_number TEXT NOT NULL DEFAULT '',
+    access_token TEXT NOT NULL DEFAULT '',
+    timestamp TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'manufactured',
     status TEXT NOT NULL DEFAULT 'available',
     owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    fleet_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     vehicle_id INTEGER REFERENCES vehicles(id) ON DELETE SET NULL,
+    first_data_at TEXT,
+    last_data_received_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE password_reset_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    token TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE user_settings (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    payload_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE app_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    owner_id INTEGER,
+    status TEXT NOT NULL DEFAULT '',
+    payload_json TEXT NOT NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );

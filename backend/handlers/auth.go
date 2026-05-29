@@ -1,15 +1,19 @@
 package handlers
 
 import (
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
-	"golang.org/x/crypto/bcrypt"
 	"github.com/sapience/newblink-backend/config"
 	"github.com/sapience/newblink-backend/database"
 	"github.com/sapience/newblink-backend/middleware"
 	"github.com/sapience/newblink-backend/models"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // AuthHandler handles authentication endpoints.
@@ -127,12 +131,87 @@ func (h *AuthHandler) Signup(c *gin.Context) {
 	})
 }
 
-// ForgotPassword accepts email (stub — no email sent in local dev).
+// ForgotPassword creates a short-lived password reset token.
 func (h *AuthHandler) ForgotPassword(c *gin.Context) {
-	SuccessMessage(c, "If the email exists, a reset link was sent")
+	var req struct {
+		Email string `json:"email"`
+	}
+	_ = c.ShouldBindJSON(&req)
+	email := strings.TrimSpace(strings.ToLower(req.Email))
+	if email == "" {
+		Error(c, http.StatusBadRequest, "Email is required")
+		return
+	}
+
+	token := ""
+	if _, _, err := models.GetUserByEmail(h.DB, email); err == nil {
+		token = randomToken(32)
+		now := database.NowUTC()
+		expires := time.Now().UTC().Add(time.Hour).Format(time.RFC3339)
+		_, _ = h.DB.Exec(`
+			INSERT INTO password_reset_tokens (email, token, expires_at, created_at)
+			VALUES (?, ?, ?, ?)`, email, token, expires, now)
+	}
+
+	data := gin.H{"message": "If the email exists, a reset link was sent"}
+	if token != "" && !h.Cfg.IsProduction() {
+		data["reset_token"] = token
+	}
+	Success(c, data)
 }
 
-// ResetPassword resets password with token (stub).
+// ResetPassword validates a reset token and updates the user's password.
 func (h *AuthHandler) ResetPassword(c *gin.Context) {
+	var req struct {
+		Email    string `json:"email"`
+		Token    string `json:"token"`
+		Password string `json:"password"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || len(req.Password) < 6 {
+		Error(c, http.StatusBadRequest, "Invalid reset request")
+		return
+	}
+
+	email := strings.TrimSpace(strings.ToLower(req.Email))
+	var expiresAt, usedAt sql.NullString
+	err := h.DB.QueryRow(`
+		SELECT expires_at, used_at FROM password_reset_tokens
+		WHERE email = ? AND token = ?
+		ORDER BY id DESC LIMIT 1`, email, req.Token).Scan(&expiresAt, &usedAt)
+	if err != nil || usedAt.Valid {
+		Error(c, http.StatusBadRequest, "Invalid reset token")
+		return
+	}
+	expires, err := time.Parse(time.RFC3339, expiresAt.String)
+	if err != nil || time.Now().UTC().After(expires) {
+		Error(c, http.StatusBadRequest, "Reset token expired")
+		return
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		Error(c, http.StatusInternalServerError, "Password reset failed")
+		return
+	}
+	now := database.NowUTC()
+	res, err := h.DB.Exec(`UPDATE users SET password_hash = ?, updated_at = ? WHERE email = ?`, string(hash), now, email)
+	if err != nil {
+		Error(c, http.StatusInternalServerError, "Password reset failed")
+		return
+	}
+	affected, _ := res.RowsAffected()
+	if affected == 0 {
+		Error(c, http.StatusBadRequest, "Invalid reset token")
+		return
+	}
+	_, _ = h.DB.Exec(`UPDATE password_reset_tokens SET used_at = ? WHERE email = ? AND token = ?`, now, email, req.Token)
 	SuccessMessage(c, "Password reset successful")
+}
+
+func randomToken(bytesLen int) string {
+	b := make([]byte, bytesLen)
+	if _, err := rand.Read(b); err != nil {
+		return hex.EncodeToString([]byte(database.NowUTC()))
+	}
+	return hex.EncodeToString(b)
 }

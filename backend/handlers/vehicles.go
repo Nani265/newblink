@@ -281,9 +281,72 @@ func (h *VehicleHandler) AssignVehicleToFleetOwner(c *gin.Context) {
 	SuccessMessage(c, "Vehicle assigned")
 }
 
-// GetRouteByDate returns route points (stub empty).
+// GetRouteByDate returns route points for one vehicle on a date.
 func (h *VehicleHandler) GetRouteByDate(c *gin.Context) {
-	Success(c, []interface{}{})
+	var req struct {
+		VehicleID int    `json:"vehicle_id"`
+		Date      string `json:"date"`
+	}
+	_ = c.ShouldBindJSON(&req)
+	if req.VehicleID == 0 {
+		req.VehicleID, _ = strconv.Atoi(c.Query("vehicle_id"))
+	}
+	if req.Date == "" {
+		req.Date = c.Query("date")
+	}
+	if req.VehicleID == 0 {
+		Error(c, http.StatusBadRequest, "vehicle_id is required")
+		return
+	}
+	v, err := models.GetVehicleByID(h.DB, req.VehicleID)
+	if err != nil || !h.canAccessVehicle(c, v) {
+		Error(c, http.StatusNotFound, "Vehicle not found")
+		return
+	}
+
+	where := "vehicle_id = ?"
+	args := []interface{}{req.VehicleID}
+	if req.Date != "" {
+		where += " AND substr(created_at, 1, 10) = ?"
+		args = append(args, req.Date)
+	}
+	rows, err := h.DB.Query(`
+		SELECT latitude, longitude, speed, driver_status, created_at
+		FROM live_vehicle_data
+		WHERE `+where+`
+		ORDER BY created_at ASC, id ASC`, args...)
+	if err != nil {
+		Error(c, http.StatusInternalServerError, "Failed to load route")
+		return
+	}
+	defer rows.Close()
+
+	data := []map[string]interface{}{}
+	for rows.Next() {
+		var lat, lng, speed float64
+		var status, timestamp string
+		_ = rows.Scan(&lat, &lng, &speed, &status, &timestamp)
+		data = append(data, map[string]interface{}{
+			"latitude": lat, "longitude": lng, "speed": speed,
+			"driver_status": status, "timestamp": timestamp,
+		})
+	}
+	if len(data) == 0 {
+		var lat, lng, speed float64
+		var status, timestamp string
+		err := h.DB.QueryRow(`
+			SELECT latitude, longitude, speed, status, timestamp
+			FROM live_locations WHERE vehicle_id = ?
+			ORDER BY updated_at DESC LIMIT 1`, strconv.Itoa(req.VehicleID)).
+			Scan(&lat, &lng, &speed, &status, &timestamp)
+		if err == nil {
+			data = append(data, map[string]interface{}{
+				"latitude": lat, "longitude": lng, "speed": speed,
+				"driver_status": status, "timestamp": timestamp,
+			})
+		}
+	}
+	Success(c, data)
 }
 
 // VehicleImages returns APS event images for one vehicle with date pagination.
